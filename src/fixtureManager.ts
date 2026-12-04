@@ -3,6 +3,7 @@ import {
 	createTransport,
 	DEFAULT_FIXTURE_STATE,
 	discoverFixtures,
+	DMX_PROTOCOL_LABELS,
 	encodeFixtureState,
 	getFixtureProfile,
 	listNetworkAdapters,
@@ -24,7 +25,7 @@ export interface ManagedFixture {
 	/** Stable id derived from the MAC address */
 	id: string
 	ip: string
-	/** Device name from the fixture's web UI; defaults to the model but the user can change it */
+	/** Device name from the fixture's web UI (its RDM label, if it has RDM); defaults to the model but the user can change it */
 	name: string
 	profile: FixtureProfile
 	dmx: FixtureDmxConfig
@@ -123,40 +124,45 @@ export class FixtureManager {
 			const id = fixtureId(node)
 			seen.add(id)
 			const existing = this.#fixtures.get(id)
+			const { name, profile } = identifyFixture(node)
 			if (!node.dmx) {
 				if (!existing) {
-					this.#options.log('warn', `Found ${node.longName} at ${node.ip} but could not read its DMX config`)
+					this.#options.log('warn', `Found ${name} at ${node.ip} but could not read its DMX config`)
 				}
 				continue
 			}
 			if (existing) {
-				const dmxChanged = JSON.stringify(existing.dmx) !== JSON.stringify(node.dmx)
-				if (existing.name !== node.longName) {
-					existing.name = node.longName
-					// Keep the known profile if the new name no longer mentions the model; the hardware hasn't changed
-					existing.profile = getFixtureProfile(node.longName) ?? existing.profile
+				// A poll whose web request failed only has the default sACN universe, so keep the one read before
+				const dmx = node.sacnUniverseAssumed ? { ...node.dmx, sacnUniverse: existing.dmx.sacnUniverse } : node.dmx
+				const dmxChanged = JSON.stringify(existing.dmx) !== JSON.stringify(dmx)
+				// A label missing because RDM timed out says nothing about the name, so keep the one shown
+				const currentName = node.label === null && node.rdmTimedOut ? existing.name : name
+				if (existing.name !== currentName) {
+					existing.name = currentName
 					changed = true
 				}
-				if (dmxChanged || existing.ip !== node.ip || !existing.online) {
+				// Keep the known profile if the model can no longer be told; the hardware hasn't changed
+				const profileChanged = profile !== null && profile !== existing.profile
+				if (profileChanged) existing.profile = profile
+				if (profileChanged || dmxChanged || existing.ip !== node.ip || !existing.online) {
 					existing.ip = node.ip
-					existing.dmx = node.dmx
-					existing.protocol = this.#resolveProtocol(node.dmx)
+					existing.dmx = dmx
+					existing.protocol = this.#resolveProtocol(dmx)
 					existing.online = true
 					this.#applyState(existing)
 					changed = true
 				}
 			} else {
-				const profile = getFixtureProfile(node.longName)
 				if (!profile) {
 					this.#options.log(
 						'info',
-						`Could not tell the model of "${node.longName}" at ${node.ip} from its name; showing all controls`,
+						`Unable to determine model of "${name}" at ${node.ip} from its name; showing all controls`,
 					)
 				}
 				const fixture: ManagedFixture = {
 					id,
 					ip: node.ip,
-					name: node.longName,
+					name,
 					profile: profile ?? UNKNOWN_FIXTURE_PROFILE,
 					dmx: node.dmx,
 					protocol: this.#resolveProtocol(node.dmx),
@@ -166,7 +172,7 @@ export class FixtureManager {
 				this.#fixtures.set(id, fixture)
 				this.#options.log(
 					'info',
-					`Found ${fixture.name} at ${fixture.ip} (${fixture.protocol}, DMX ${fixture.dmx.dmxAddress})`,
+					`Found "${fixture.name}" at ${fixture.ip} (${DMX_PROTOCOL_LABELS[fixture.protocol]}, DMX ${fixture.dmx.dmxAddress})`,
 				)
 				changed = true
 			}
@@ -257,6 +263,17 @@ export class FixtureManager {
 /** Transports keep resending every universe they have been given, so each one serves a single fixture universe */
 function transportKey(fixture: ManagedFixture): string {
 	return `${fixture.protocol}:${fixture.ip}:${universeOf(fixture)}`
+}
+
+/**
+ * The name to show for a fixture, and its profile. Fixtures with RDM report their model, which survives a rename;
+ * otherwise the model must be part of the device name.
+ */
+export function identifyFixture(node: DiscoveredFixture): { name: string; profile: FixtureProfile | null } {
+	return {
+		name: node.label ?? node.longName,
+		profile: (node.model === null ? null : getFixtureProfile(node.model)) ?? getFixtureProfile(node.longName),
+	}
 }
 
 function fixtureId(node: DiscoveredFixture): string {

@@ -1,4 +1,5 @@
 import type { SomeCompanionConfigField } from '@companion-module/base'
+import { DMX_PROTOCOL_LABELS } from './api/index.js'
 import type { LightPresets } from './lightPresets.js'
 import type { ValueScale } from './valueScale.js'
 
@@ -49,8 +50,8 @@ export function GetConfigFields(): SomeCompanionConfigField[] {
 			default: 'auto',
 			choices: [
 				{ id: 'auto', label: 'Auto (as configured on each fixture)' },
-				{ id: 'artnet', label: 'Art-Net' },
-				{ id: 'sacn', label: 'sACN' },
+				{ id: 'artnet', label: DMX_PROTOCOL_LABELS.artnet },
+				{ id: 'sacn', label: DMX_PROTOCOL_LABELS.sacn },
 			],
 		},
 		{
