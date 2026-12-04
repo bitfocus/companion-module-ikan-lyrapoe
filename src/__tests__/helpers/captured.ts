@@ -54,6 +54,8 @@ export const lcx10Renamed = load('ikan-lyra-poe--lcx10-poe-renamed')
 /** Older "Eth2DMX-512-B" firmware: no RDM, config over HTTP */
 export const lcx10 = load('eth2dmx-512-b--lcx10-poe-backlight')
 export const lbx8 = load('eth2dmx-512-b--backlight-1-lbx8')
+/** The same LBX8 on Lyra-PoE 1.3 firmware: answers RDM, but with model ID 0 and the model "LBX5-POE" */
+export const lbx8Lyra = load('ikan-lyra-poe--backlight-1-lbx8')
 export const allCaptures = [lcx5, lcx10, lbx8]
 
 /** A copy of a capture, for changing one detail */

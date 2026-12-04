@@ -5,6 +5,7 @@ import {
 	cloneCapture,
 	FakeNetwork,
 	lbx8,
+	lbx8Lyra,
 	lcx10,
 	lcx10Lyra,
 	lcx10Renamed,
@@ -108,6 +109,23 @@ describe('FixtureManager', () => {
 		const { manager, poll } = setup([capture])
 		await poll([capture])
 		expect(manager.fixtures.map((f) => [f.name, f.profile.model])).toEqual([[name, model]])
+	})
+
+	it('takes the model from the name when RDM gives a placeholder model', async () => {
+		const { manager, poll } = setup([lbx8Lyra])
+		await poll([lbx8Lyra])
+		expect(manager.fixtures.map((f) => [f.name, f.profile.model])).toEqual([['Backlight 1 (LBX8)', 'LBX8']])
+	})
+
+	it('finds the new and older firmware together', async () => {
+		const captures = [lcx5, lcx10Lyra, lbx8Lyra]
+		const { manager, poll } = setup(captures)
+		await poll(captures)
+		expect(manager.fixtures.map((f) => [f.name, f.profile.model, f.dmx.dmxAddress])).toEqual([
+			['LCX10-POE Backlight', 'LCX10', 1],
+			['LCX5-POE', 'LCX5', 5],
+			['Backlight 1 (LBX8)', 'LBX8', 34],
+		])
 	})
 
 	it('follows a rename of a known fixture', async () => {

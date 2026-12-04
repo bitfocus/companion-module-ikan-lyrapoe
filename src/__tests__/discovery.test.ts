@@ -11,6 +11,7 @@ import {
 	FakeNetwork,
 	fakeDiscoveryOptions,
 	lbx8,
+	lbx8Lyra,
 	lcx10,
 	lcx10Lyra,
 	lcx10Renamed,
@@ -96,6 +97,12 @@ describe('discoverFixtures', () => {
 		const { network, found } = await discover([lcx5])
 		expect(found[0]?.rdmUid).toBeNull()
 		expect(network.sentTo(lcx5.ip, OP_TOD_REQUEST).length).toBeGreaterThan(0)
+	})
+
+	it('ignores the RDM model of a fixture whose model ID is 0, as it is a placeholder', async () => {
+		const { found } = await discover([lbx8Lyra])
+		expect(rdmData(lbx8Lyra, 'DEVICE_MODEL_DESCRIPTION').toString()).toBe('LBX5-POE')
+		expect(found).toMatchObject([{ model: null, label: 'Backlight 1 (LBX8)', dmx: { dmxAddress: 34 } }])
 	})
 
 	it('prefers the DMX config from the web API, which includes the sACN universe', async () => {
