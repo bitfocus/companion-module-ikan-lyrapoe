@@ -11,6 +11,7 @@ import {
 	lcx10Renamed,
 	lcx5,
 	lcx5Renamed,
+	withPollReplyBits,
 	type Capture,
 } from './helpers/captured.js'
 
@@ -138,6 +139,23 @@ describe('FixtureManager', () => {
 		await expect(poll([noLabel])).resolves.toBe(false)
 
 		expect(manager.fixtures.map((f) => f.name)).toEqual(['new name'])
+		expect(onFixturesChanged).not.toHaveBeenCalled()
+	})
+
+	it("keeps a fixture's sACN universe when its web API misses a poll", async () => {
+		// The LCX10 set to sACN universe 7: the poll reply has the sACN flag, the web API has the universe
+		const onSacn = withPollReplyBits(lcx10Lyra, 182, 0x01)
+		const config = onSacn.http.find((h) => h.method === 'POST' && h.path === '/artnet_cfg_load')!
+		config.body = '{"dmx":"1","universe_artnet":"0","universe_sacn":"7","protocol":1 }'
+		const { manager, poll, onFixturesChanged } = setup([onSacn])
+		await poll([onSacn])
+		onFixturesChanged.mockClear()
+		const webDown = cloneCapture(onSacn)
+		webDown.http = []
+
+		await expect(poll([webDown])).resolves.toBe(false)
+
+		expect(manager.fixtures.map((f) => [f.protocol, f.dmx.sacnUniverse])).toEqual([['sacn', 7]])
 		expect(onFixturesChanged).not.toHaveBeenCalled()
 	})
 

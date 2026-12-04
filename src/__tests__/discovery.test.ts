@@ -55,6 +55,7 @@ describe('discoverFixtures', () => {
 				model: null,
 				label: null,
 				rdmTimedOut: false,
+				sacnUniverseAssumed: false,
 			},
 			{
 				ip: '192.168.0.112',
@@ -67,6 +68,7 @@ describe('discoverFixtures', () => {
 				model: 'LCX5-POE',
 				label: 'LCX5-POE',
 				rdmTimedOut: false,
+				sacnUniverseAssumed: true,
 			},
 			{
 				ip: '192.168.0.180',
@@ -79,6 +81,7 @@ describe('discoverFixtures', () => {
 				model: null,
 				label: null,
 				rdmTimedOut: false,
+				sacnUniverseAssumed: false,
 			},
 		])
 	})

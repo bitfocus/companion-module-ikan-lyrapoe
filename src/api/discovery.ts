@@ -33,6 +33,8 @@ export interface DiscoveredFixture extends ArtNetNode {
 	label: string | null
 	/** RDM answered but stopped before every field was read, so a null model or label is unknown */
 	rdmTimedOut: boolean
+	/** The web API couldn't be read, so `dmx` came from RDM and its sACN universe is the factory default */
+	sacnUniverseAssumed: boolean
 }
 
 /** Minimal socket surface needed for discovery */
@@ -258,7 +260,7 @@ async function discoverArtNetNodes(options: DiscoveryOptions): Promise<ArtNetNod
 async function fetchFixtureDetails(
 	node: ArtNetNode,
 	options: DiscoveryOptions,
-): Promise<Pick<DiscoveredFixture, 'dmx' | 'model' | 'label' | 'rdmTimedOut'>> {
+): Promise<Pick<DiscoveredFixture, 'dmx' | 'model' | 'label' | 'rdmTimedOut' | 'sacnUniverseAssumed'>> {
 	const [rdm, http] = await Promise.all([
 		fetchRdmDeviceInfo(
 			node.ip,
@@ -277,6 +279,7 @@ async function fetchFixtureDetails(
 		model: rdm?.model ?? null,
 		label: rdm?.label ?? null,
 		rdmTimedOut: rdm?.timedOut ?? false,
+		sacnUniverseAssumed: http === null && rdm !== null,
 	}
 }
 
