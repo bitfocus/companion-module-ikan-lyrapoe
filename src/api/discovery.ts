@@ -31,6 +31,8 @@ export interface DiscoveredFixture extends ArtNetNode {
 	model: string | null
 	/** The name the user gave the fixture, reported over RDM; null for firmware without RDM */
 	label: string | null
+	/** RDM answered but stopped before every field was read, so a null model or label is unknown */
+	rdmTimedOut: boolean
 }
 
 /** Minimal socket surface needed for discovery */
@@ -127,7 +129,7 @@ export interface DiscoveryOptions {
 	/** Broadcast addresses and/or fixture IPs to poll */
 	targets: string[]
 	adapters: NetworkAdapter[]
-	/** How long to wait for a fixture to answer RDM before falling back to HTTP */
+	/** How long to wait for a fixture to answer each RDM request */
 	rdmTimeoutMs: number
 	/** Timeout for the per-fixture HTTP config fetch */
 	httpTimeoutMs: number
@@ -256,7 +258,7 @@ async function discoverArtNetNodes(options: DiscoveryOptions): Promise<ArtNetNod
 async function fetchFixtureDetails(
 	node: ArtNetNode,
 	options: DiscoveryOptions,
-): Promise<Pick<DiscoveredFixture, 'dmx' | 'model' | 'label'>> {
+): Promise<Pick<DiscoveredFixture, 'dmx' | 'model' | 'label' | 'rdmTimedOut'>> {
 	const [rdm, http] = await Promise.all([
 		fetchRdmDeviceInfo(
 			node.ip,
@@ -270,7 +272,12 @@ async function fetchFixtureDetails(
 		}),
 		fetchFixtureDmxConfig(node.ip, options.httpTimeoutMs).catch(() => null),
 	])
-	return { dmx: http ?? (rdm && dmxConfigFromRdm(node, rdm)), model: rdm?.model ?? null, label: rdm?.label ?? null }
+	return {
+		dmx: http ?? (rdm && dmxConfigFromRdm(node, rdm)),
+		model: rdm?.model ?? null,
+		label: rdm?.label ?? null,
+		rdmTimedOut: rdm?.timedOut ?? false,
+	}
 }
 
 function dmxConfigFromRdm(node: ArtNetNode, rdm: RdmDeviceInfo): FixtureDmxConfig {

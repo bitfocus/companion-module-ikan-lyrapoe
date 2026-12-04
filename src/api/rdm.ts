@@ -92,18 +92,21 @@ export interface RdmDeviceInfo {
 	dmxAddress: number
 	/**
 	 * DEVICE_MODEL_DESCRIPTION, e.g. "LCX10-POE". Renaming the fixture doesn't change it, unlike the label. Null when
-	 * DEVICE_INFO's model ID is 0: the LBX range on Lyra-PoE 1.3.3 firmware reports that with "LBX5-POE" whatever
+	 * DEVICE_INFO reports model ID 0: the LBX range on Lyra-PoE 1.3.3 firmware reports that with "LBX5-POE" whatever
 	 * the model, along with other placeholder values
 	 */
 	model: string | null
 	/** DEVICE_LABEL: the name the user gave the fixture in its web interface */
 	label: string | null
+	/** The fixture stopped answering before every field was read, so a null field is unknown rather than unset */
+	timedOut: boolean
 }
 
 /**
  * Read a fixture's DMX start address, model and name over RDM, tunnelled through Art-Net. The fixture only answers
  * on its own port-address, so that must come from its ArtPollReply. Pass the fixture's RDM UID when its poll reply
- * gives one; otherwise it is asked for its device list first. Resolves to null if it doesn't report a start address.
+ * gives one; otherwise it is asked for its device list first. `timeoutMs` applies to each request. Resolves to null
+ * if it doesn't report a start address.
  */
 export async function fetchRdmDeviceInfo(
 	ip: string,
@@ -119,6 +122,8 @@ export async function fetchRdmDeviceInfo(
 		return await new Promise<RdmDeviceInfo | null>((resolve, reject) => {
 			let uid = knownUid
 			let step = 0
+			let timedOut = false
+			// Null where the fixture refused a field or didn't answer for it
 			const results: (Buffer | null)[] = []
 			const getRequest = (target: Buffer) => buildRdmGet(portAddress, target, step, PIDS[step])
 			let request = uid ? getRequest(uid) : buildTodRequest(portAddress)
@@ -127,12 +132,33 @@ export async function fetchRdmDeviceInfo(
 			const finish = () => {
 				const [dmxAddress, deviceInfo, model, label] = results
 				if (!dmxAddress || dmxAddress.length < 2) return resolve(null)
-				const hasModelId = !!deviceInfo && deviceInfo.length >= 4 && deviceInfo.readUInt16BE(2) !== 0
+				const placeholderModel = !!deviceInfo && deviceInfo.length >= 4 && deviceInfo.readUInt16BE(2) === 0
 				resolve({
 					dmxAddress: dmxAddress.readUInt16BE(0),
-					model: hasModelId && model ? parseRdmText(model) : null,
+					model: !placeholderModel && model ? parseRdmText(model) : null,
 					label: label ? parseRdmText(label) : null,
+					timedOut,
 				})
+			}
+
+			// Each request gets the whole timeout, so one dropped reply doesn't cost the fields after it
+			const restartTimeout = () => {
+				clearTimeout(timeoutTimer)
+				timeoutTimer = setTimeout(() => {
+					timedOut = true
+					// Without the device or its start address there is nothing to go on; a later field is skipped
+					if (!uid || step === 0) return finish()
+					results[step] = null
+					next(uid)
+				}, timeoutMs)
+			}
+
+			const next = (target: Buffer) => {
+				step++
+				if (step === PIDS.length) return finish()
+				request = getRequest(target)
+				send()
+				restartTimeout()
 			}
 
 			socket.on('error', reject)
@@ -143,18 +169,16 @@ export async function fetchRdmDeviceInfo(
 					if (!uid) return
 					request = getRequest(uid)
 					send()
+					restartTimeout()
 					return
 				}
 				const data = parseRdmGetResponse(msg, uid, PIDS[step])
 				if (data === null) return
 				results[step] = data === 'nack' ? null : data
 				if (step === 0 && data === 'nack') return finish()
-				step++
-				if (step === PIDS.length) return finish()
-				request = getRequest(uid)
-				send()
+				next(uid)
 			})
-			timeoutTimer = setTimeout(finish, timeoutMs)
+			restartTimeout()
 			socket.bind(0, undefined, () => {
 				send()
 				resendTimer = setInterval(send, RESEND_INTERVAL_MS)

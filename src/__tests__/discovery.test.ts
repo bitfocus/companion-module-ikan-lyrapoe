@@ -19,6 +19,7 @@ import {
 	lcx5Renamed,
 	rdmData,
 	withPollReplyBits,
+	withRdmGet,
 	type Capture,
 } from './helpers/captured.js'
 
@@ -53,6 +54,7 @@ describe('discoverFixtures', () => {
 				dmx: { dmxAddress: 34, protocol: 'artnet', artnetUniverse: 0, sacnUniverse: 1 },
 				model: null,
 				label: null,
+				rdmTimedOut: false,
 			},
 			{
 				ip: '192.168.0.112',
@@ -64,6 +66,7 @@ describe('discoverFixtures', () => {
 				dmx: { dmxAddress: 5, protocol: 'artnet', artnetUniverse: 6, sacnUniverse: 1 },
 				model: 'LCX5-POE',
 				label: 'LCX5-POE',
+				rdmTimedOut: false,
 			},
 			{
 				ip: '192.168.0.180',
@@ -75,6 +78,7 @@ describe('discoverFixtures', () => {
 				dmx: { dmxAddress: 1, protocol: 'artnet', artnetUniverse: 0, sacnUniverse: 1 },
 				model: null,
 				label: null,
+				rdmTimedOut: false,
 			},
 		])
 	})
@@ -171,7 +175,46 @@ describe('fetchRdmDeviceInfo', () => {
 			dmxAddress: rdmData(lcx5, 'DMX_START_ADDRESS').readUInt16BE(0),
 			model: 'LCX5-POE',
 			label: 'LCX5-POE',
+			timedOut: false,
 		})
+	})
+
+	const lookUp = async (capture: Capture) =>
+		fetchRdmDeviceInfo(lcx5.ip, 6, null, new FakeNetwork([capture]).createSocket, 150)
+
+	it('gives up when the fixture refuses its start address', async () => {
+		await expect(lookUp(withRdmGet(lcx5, 'DMX_START_ADDRESS', 'nack'))).resolves.toBeNull()
+	})
+
+	it('carries on past a refused field', async () => {
+		await expect(lookUp(withRdmGet(lcx5, 'DEVICE_LABEL', 'nack'))).resolves.toEqual({
+			dmxAddress: 5,
+			model: 'LCX5-POE',
+			label: null,
+			timedOut: false,
+		})
+	})
+
+	it('keeps the model when DEVICE_INFO is refused, as only a model ID of 0 marks a placeholder', async () => {
+		await expect(lookUp(withRdmGet(lcx5, 'DEVICE_INFO', 'nack'))).resolves.toMatchObject({ model: 'LCX5-POE' })
+	})
+
+	it('skips a field the fixture never answers and still reads the ones after it', async () => {
+		await expect(lookUp(withRdmGet(lcx5, 'DEVICE_INFO', 'drop'))).resolves.toEqual({
+			dmxAddress: 5,
+			model: 'LCX5-POE',
+			label: 'LCX5-POE',
+			timedOut: true,
+		})
+	})
+
+	it('keeps the start address when the later fields time out', async () => {
+		const silent = withRdmGet(withRdmGet(lcx5, 'DEVICE_MODEL_DESCRIPTION', 'drop'), 'DEVICE_LABEL', 'drop')
+		await expect(lookUp(silent)).resolves.toEqual({ dmxAddress: 5, model: null, label: null, timedOut: true })
+	})
+
+	it('gives up when the start address times out', async () => {
+		await expect(lookUp(withRdmGet(lcx5, 'DMX_START_ADDRESS', 'drop'))).resolves.toBeNull()
 	})
 
 	it('asks a known UID directly, without the device list', async () => {
@@ -181,6 +224,7 @@ describe('fetchRdmDeviceInfo', () => {
 			dmxAddress: 1,
 			model: 'LCX10-POE',
 			label: 'LCX10-POE Backlight',
+			timedOut: false,
 		})
 	})
 

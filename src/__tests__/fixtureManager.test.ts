@@ -128,6 +128,19 @@ describe('FixtureManager', () => {
 		])
 	})
 
+	it('keeps the name when RDM times out before the label', async () => {
+		const { manager, poll, onFixturesChanged } = setup([lcx5Renamed])
+		await poll([lcx5Renamed])
+		onFixturesChanged.mockClear()
+		const noLabel = cloneCapture(lcx5Renamed)
+		noLabel.rdm.gets = noLabel.rdm.gets.filter((g) => g.pid !== 'DEVICE_LABEL')
+
+		await expect(poll([noLabel])).resolves.toBe(false)
+
+		expect(manager.fixtures.map((f) => f.name)).toEqual(['new name'])
+		expect(onFixturesChanged).not.toHaveBeenCalled()
+	})
+
 	it('follows a rename of a known fixture', async () => {
 		const { manager, poll, onFixturesChanged } = setup([lcx10Lyra])
 		await poll([lcx10Lyra])

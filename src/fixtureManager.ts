@@ -132,8 +132,10 @@ export class FixtureManager {
 			}
 			if (existing) {
 				const dmxChanged = JSON.stringify(existing.dmx) !== JSON.stringify(node.dmx)
-				if (existing.name !== name) {
-					existing.name = name
+				// A label missing because RDM timed out says nothing about the name, so keep the one shown
+				const currentName = node.label === null && node.rdmTimedOut ? existing.name : name
+				if (existing.name !== currentName) {
+					existing.name = currentName
 					changed = true
 				}
 				// Keep the known profile if the model can no longer be told; the hardware hasn't changed

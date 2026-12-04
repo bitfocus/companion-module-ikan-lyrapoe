@@ -61,6 +61,22 @@ export const allCaptures = [lcx5, lcx10, lbx8]
 /** A copy of a capture, for changing one detail */
 export const cloneCapture = (capture: Capture): Capture => structuredClone(capture)
 
+/** A copy of a capture whose fixture refuses a GET of `pid` (a NACK) or never answers it */
+export function withRdmGet(capture: Capture, pid: string, answer: 'nack' | 'drop'): Capture {
+	const copy = cloneCapture(capture)
+	if (answer === 'drop') {
+		copy.rdm.gets = copy.rdm.gets.filter((g) => g.pid !== pid || g.param !== '')
+		return copy
+	}
+	for (const get of copy.rdm.gets.filter((g) => g.pid === pid && g.param === '' && g.response)) {
+		const response = Buffer.from(get.response!, 'hex')
+		// Response type, in the RDM packet after the ArtRdm header
+		response[24 + 15] = 0x02
+		get.response = response.toString('hex')
+	}
+	return copy
+}
+
 /** Set bits in one byte of the captured ArtPollReply */
 export function withPollReplyBits(capture: Capture, offset: number, bits: number): Capture {
 	const copy = cloneCapture(capture)

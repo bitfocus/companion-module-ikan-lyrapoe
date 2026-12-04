@@ -86,8 +86,8 @@ const PROFILES_BY_MODEL_LENGTH = [...FIXTURE_PROFILES].sort((a, b) => b.model.le
  * Find the profile for a fixture from its RDM model or device name. The device name is user-editable in the
  * fixture's web UI, so a name that merely contains a model (e.g. "LCX10-POE Key") matches.
  */
-export function getFixtureProfile(deviceName: string): FixtureProfile | null {
-	const name = deviceName.toUpperCase()
+export function getFixtureProfile(nameOrModel: string): FixtureProfile | null {
+	const name = nameOrModel.toUpperCase()
 	return PROFILES_BY_MODEL_LENGTH.find((p) => name.includes(p.model.toUpperCase())) ?? null
 }
 
