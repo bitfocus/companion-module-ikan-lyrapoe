@@ -1,0 +1,343 @@
+{
+	"capturedAt": "2026-12-04T14:41:24.222Z",
+	"ip": "192.168.0.187",
+	"artnet": {
+		"pollRequest": "4172742d4e6574000020000e0200",
+		"pollReply": "4172742d4e6574000021c0a800bb361901030000600a00624119496b616e204c7972612d506f4500000000004b6579204c656674000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000459067cc323d000001030300012c00000080f3da55e9fbd4dbf4310776826e4500000000000000000000000000000000000180000000080000000200000000000000000000009600000000000080f3da55e9fbc0a800bb00df000000004c1941da55e9fb000000210000000000000000000000",
+		"pollReplySourcePort": 6454,
+		"decoded": {
+			"shortName": "Ikan Lyra-PoE",
+			"longName": "Key Left",
+			"nodeReport": "",
+			"firmwareVersion": 259,
+			"oem": 24586,
+			"estaManufacturer": 6465,
+			"status1": 98,
+			"portAddress": 0,
+			"sacnOutput": false,
+			"mac": "80:f3:da:55:e9:fb"
+		}
+	},
+	"rdm": {
+		"todRequest": "4172742d4e6574000080000e0000000000000000000000010000000000000000000000000000000000000000000000000000000000000000",
+		"todData": "4172742d4e6574000081000e010100000000000001000000000100011941da55e9fb",
+		"todDataSentTo": "artnet-port",
+		"uids": ["1941da55e9fb"],
+		"gets": [
+			{
+				"uid": "1941da55e9fb",
+				"pid": "SUPPORTED_PARAMETERS",
+				"param": "",
+				"request": "4172742d4e6574000083000e01000000000000000000000001181941da55e9fb7ff0000000010001000000200050000633",
+				"response": "4172742d4e6574000083000e01000000000000000000000001327ff0000000011941da55e9fb00000000002100501a0060005000c000f0100000800082008100e000e10120012104000c62",
+				"decoded": {
+					"responseType": 0,
+					"commandClass": 33,
+					"pid": 80,
+					"data": "0060005000c000f0100000800082008100e000e1012001210400"
+				}
+			},
+			{
+				"uid": "1941da55e9fb",
+				"pid": "DEVICE_INFO",
+				"param": "",
+				"request": "4172742d4e6574000083000e01000000000000000000000001181941da55e9fb7ff0000000010101000000200060000644",
+				"response": "4172742d4e6574000083000e010000000000000000000000012b7ff0000000011941da55e9fb0100000000210060130114000901010000021000040104000100000006a6",
+				"decoded": {
+					"responseType": 0,
+					"commandClass": 33,
+					"pid": 96,
+					"data": "01140009010100000210000401040001000000"
+				}
+			},
+			{
+				"uid": "1941da55e9fb",
+				"pid": "DEVICE_MODEL_DESCRIPTION",
+				"param": "",
+				"request": "4172742d4e6574000083000e01000000000000000000000001181941da55e9fb7ff0000000010201000000200080000665",
+				"response": "4172742d4e6574000083000e01000000000000000000000001217ff0000000011941da55e9fb0200000000210080094c435831302d504f4508d0",
+				"decoded": {
+					"responseType": 0,
+					"commandClass": 33,
+					"pid": 128,
+					"data": "4c435831302d504f45"
+				}
+			},
+			{
+				"uid": "1941da55e9fb",
+				"pid": "MANUFACTURER_LABEL",
+				"param": "",
+				"request": "4172742d4e6574000083000e01000000000000000000000001181941da55e9fb7ff0000000010301000000200081000667",
+				"response": "4172742d4e6574000083000e010000000000000000000000011c7ff0000000011941da55e9fb030000000021008104496b616e07f2",
+				"decoded": {
+					"responseType": 0,
+					"commandClass": 33,
+					"pid": 129,
+					"data": "496b616e"
+				}
+			},
+			{
+				"uid": "1941da55e9fb",
+				"pid": "DEVICE_LABEL",
+				"param": "",
+				"request": "4172742d4e6574000083000e01000000000000000000000001181941da55e9fb7ff0000000010401000000200082000669",
+				"response": "4172742d4e6574000083000e01000000000000000000000001207ff0000000011941da55e9fb0400000000210082084b6579204c656674094d",
+				"decoded": {
+					"responseType": 0,
+					"commandClass": 33,
+					"pid": 130,
+					"data": "4b6579204c656674"
+				}
+			},
+			{
+				"uid": "1941da55e9fb",
+				"pid": "SOFTWARE_VERSION_LABEL",
+				"param": "",
+				"request": "4172742d4e6574000083000e01000000000000000000000001181941da55e9fb7ff00000000105010000002000c00006a8",
+				"response": "4172742d4e6574000083000e010000000000000000000000011f7ff0000000011941da55e9fb05000000002100c007566572322e313008a4",
+				"decoded": {
+					"responseType": 0,
+					"commandClass": 33,
+					"pid": 192,
+					"data": "566572322e3130"
+				}
+			},
+			{
+				"uid": "1941da55e9fb",
+				"pid": "DMX_PERSONALITY",
+				"param": "",
+				"request": "4172742d4e6574000083000e01000000000000000000000001181941da55e9fb7ff00000000106010000002000e00006c9",
+				"response": "4172742d4e6574000083000e010000000000000000000000011a7ff0000000011941da55e9fb06000000002100e002010406d2",
+				"decoded": {
+					"responseType": 0,
+					"commandClass": 33,
+					"pid": 224,
+					"data": "0104"
+				}
+			},
+			{
+				"uid": "1941da55e9fb",
+				"pid": "DMX_START_ADDRESS",
+				"param": "",
+				"request": "4172742d4e6574000083000e01000000000000000000000001181941da55e9fb7ff00000000107010000002000f00006da",
+				"response": "4172742d4e6574000083000e010000000000000000000000011a7ff0000000011941da55e9fb07000000002100f002000106df",
+				"decoded": {
+					"responseType": 0,
+					"commandClass": 33,
+					"pid": 240,
+					"data": "0001"
+				}
+			},
+			{
+				"uid": "1941da55e9fb",
+				"pid": "SLOT_INFO",
+				"param": "",
+				"request": "4172742d4e6574000083000e01000000000000000000000001181941da55e9fb7ff000000001080100000020012000060c",
+				"response": "4172742d4e6574000083000e010000000000000000000000012c7ff0000000011941da55e9fb0800000000210120140000000205000100020600020002070003040502065d",
+				"decoded": {
+					"responseType": 0,
+					"commandClass": 33,
+					"pid": 288,
+					"data": "0000000205000100020600020002070003040502"
+				}
+			},
+			{
+				"uid": "1941da55e9fb",
+				"pid": "DEVICE_HOURS",
+				"param": "",
+				"request": "4172742d4e6574000083000e01000000000000000000000001181941da55e9fb7ff00000000109010000002004000005f0",
+				"response": "4172742d4e6574000083000e010000000000000000000000011c7ff0000000011941da55e9fb0900000000210400040000000005f8",
+				"decoded": {
+					"responseType": 0,
+					"commandClass": 33,
+					"pid": 1024,
+					"data": "00000000"
+				}
+			},
+			{
+				"uid": "1941da55e9fb",
+				"pid": "LAMP_HOURS",
+				"param": "",
+				"request": "4172742d4e6574000083000e01000000000000000000000001181941da55e9fb7ff0000000010a010000002004010005f2",
+				"response": null,
+				"decoded": null
+			},
+			{
+				"uid": "1941da55e9fb",
+				"pid": "LAMP_STRIKES",
+				"param": "",
+				"request": "4172742d4e6574000083000e01000000000000000000000001181941da55e9fb7ff0000000010b010000002004020005f4",
+				"response": null,
+				"decoded": null
+			},
+			{
+				"uid": "1941da55e9fb",
+				"pid": "DMX_PERSONALITY_DESCRIPTION",
+				"param": "01",
+				"request": "4172742d4e6574000083000e01000000000000000000000001191941da55e9fb7ff0000000010c010000002000e1010106d3",
+				"response": "4172742d4e6574000083000e01000000000000000000000001277ff0000000011941da55e9fb0c000000002100e10f01000434434820556c74696d6174650b17",
+				"decoded": {
+					"responseType": 0,
+					"commandClass": 33,
+					"pid": 225,
+					"data": "01000434434820556c74696d617465"
+				}
+			},
+			{
+				"uid": "1941da55e9fb",
+				"pid": "DMX_PERSONALITY_DESCRIPTION",
+				"param": "02",
+				"request": "4172742d4e6574000083000e01000000000000000000000001191941da55e9fb7ff0000000010d010000002000e1010206d5",
+				"response": "4172742d4e6574000083000e01000000000000000000000001227ff0000000011941da55e9fb0d000000002100e10a0200033343482048534908ac",
+				"decoded": {
+					"responseType": 0,
+					"commandClass": 33,
+					"pid": 225,
+					"data": "02000333434820485349"
+				}
+			},
+			{
+				"uid": "1941da55e9fb",
+				"pid": "DMX_PERSONALITY_DESCRIPTION",
+				"param": "03",
+				"request": "4172742d4e6574000083000e01000000000000000000000001191941da55e9fb7ff0000000010e010000002000e1010306d7",
+				"response": "4172742d4e6574000083000e01000000000000000000000001227ff0000000011941da55e9fb0e000000002100e10a0300043443482052474208a7",
+				"decoded": {
+					"responseType": 0,
+					"commandClass": 33,
+					"pid": 225,
+					"data": "03000434434820524742"
+				}
+			},
+			{
+				"uid": "1941da55e9fb",
+				"pid": "DMX_PERSONALITY_DESCRIPTION",
+				"param": "04",
+				"request": "4172742d4e6574000083000e01000000000000000000000001191941da55e9fb7ff0000000010f010000002000e1010406d9",
+				"response": "4172742d4e6574000083000e01000000000000000000000001227ff0000000011941da55e9fb0f000000002100e10a0400023243482043435408a4",
+				"decoded": {
+					"responseType": 0,
+					"commandClass": 33,
+					"pid": 225,
+					"data": "04000232434820434354"
+				}
+			},
+			{
+				"uid": "1941da55e9fb",
+				"pid": "SLOT_DESCRIPTION",
+				"param": "0000",
+				"request": "4172742d4e6574000083000e010000000000000000000000011a1941da55e9fb7ff00000000110010000002001210200000619",
+				"response": "4172742d4e6574000083000e01000000000000000000000001297ff0000000011941da55e9fb1000000000210121110000496e74656e73697479202f205265640b88",
+				"decoded": {
+					"responseType": 0,
+					"commandClass": 33,
+					"pid": 289,
+					"data": "0000496e74656e73697479202f20526564"
+				}
+			},
+			{
+				"uid": "1941da55e9fb",
+				"pid": "SLOT_DESCRIPTION",
+				"param": "0001",
+				"request": "4172742d4e6574000083000e010000000000000000000000011a1941da55e9fb7ff0000000011101000000200121020001061b",
+				"response": "4172742d4e6574000083000e010000000000000000000000012b7ff0000000011941da55e9fb1100000000210121130001434354202f20487565202f20477265656e0b08",
+				"decoded": {
+					"responseType": 0,
+					"commandClass": 33,
+					"pid": 289,
+					"data": "0001434354202f20487565202f20477265656e"
+				}
+			},
+			{
+				"uid": "1941da55e9fb",
+				"pid": "SLOT_DESCRIPTION",
+				"param": "0002",
+				"request": "4172742d4e6574000083000e010000000000000000000000011a1941da55e9fb7ff0000000011201000000200121020002061d",
+				"response": "4172742d4e6574000083000e01000000000000000000000001317ff0000000011941da55e9fb1200000000210121190002472d4d202f2053617475726174696f6e202f20426c75650d9c",
+				"decoded": {
+					"responseType": 0,
+					"commandClass": 33,
+					"pid": 289,
+					"data": "0002472d4d202f2053617475726174696f6e202f20426c7565"
+				}
+			},
+			{
+				"uid": "1941da55e9fb",
+				"pid": "SLOT_DESCRIPTION",
+				"param": "0003",
+				"request": "4172742d4e6574000083000e010000000000000000000000011a1941da55e9fb7ff0000000011301000000200121020003061f",
+				"response": "4172742d4e6574000083000e010000000000000000000000012d7ff0000000011941da55e9fb13000000002101211500034d6f64653a204343542c204853492c205247420b55",
+				"decoded": {
+					"responseType": 0,
+					"commandClass": 33,
+					"pid": 289,
+					"data": "00034d6f64653a204343542c204853492c20524742"
+				}
+			}
+		]
+	},
+	"http": [
+		{
+			"method": "GET",
+			"path": "/",
+			"requestBody": null,
+			"status": 200,
+			"contentType": "text/html",
+			"body": null,
+			"htmlTitle": "Ikan Lyra-PoE Settings",
+			"htmlLength": 20971
+		},
+		{
+			"method": "POST",
+			"path": "/artnet_cfg_load",
+			"requestBody": {
+				"port": 0
+			},
+			"status": 200,
+			"contentType": "text/html",
+			"body": "{\"dmx\":\"1\",\"universe_artnet\":\"0\",\"universe_sacn\":\"1\",\"protocol\":0 }",
+			"htmlTitle": null,
+			"htmlLength": null
+		},
+		{
+			"method": "GET",
+			"path": "/artnet_cfg_load",
+			"requestBody": null,
+			"status": 405,
+			"contentType": "text/html",
+			"body": "Request method for this URI is not handled by server",
+			"htmlTitle": null,
+			"htmlLength": null
+		},
+		{
+			"method": "GET",
+			"path": "/api/session",
+			"requestBody": null,
+			"status": 404,
+			"contentType": "text/html",
+			"body": "This URI does not exist",
+			"htmlTitle": null,
+			"htmlLength": null
+		},
+		{
+			"method": "GET",
+			"path": "/api/config",
+			"requestBody": null,
+			"status": 404,
+			"contentType": "text/html",
+			"body": "This URI does not exist",
+			"htmlTitle": null,
+			"htmlLength": null
+		},
+		{
+			"method": "GET",
+			"path": "/api/snapshot",
+			"requestBody": null,
+			"status": 404,
+			"contentType": "text/html",
+			"body": "This URI does not exist",
+			"htmlTitle": null,
+			"htmlLength": null
+		}
+	]
+}

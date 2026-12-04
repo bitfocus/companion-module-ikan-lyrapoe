@@ -10,7 +10,13 @@ const RDM_SUB_START_CODE = 0x01
 const RDM_GET_COMMAND = 0x20
 const RDM_GET_COMMAND_RESPONSE = 0x21
 const RDM_RESPONSE_ACK = 0x00
+const RDM_RESPONSE_NACK_REASON = 0x02
+const PID_DEVICE_MODEL_DESCRIPTION = 0x0080
+const PID_DEVICE_LABEL = 0x0082
 const PID_DMX_START_ADDRESS = 0x00f0
+
+/** Read in this order; only the start address is required */
+const PIDS = [PID_DMX_START_ADDRESS, PID_DEVICE_MODEL_DESCRIPTION, PID_DEVICE_LABEL] as const
 
 /** ESTA's prototyping manufacturer id, for a controller that has no registered one */
 const CONTROLLER_UID = Buffer.from([0x7f, 0xf0, 0x00, 0x00, 0x00, 0x01])
@@ -59,35 +65,69 @@ function buildRdmGet(portAddress: number, uid: Buffer, transaction: number, pid:
 	return Buffer.concat([artNetHeader(OP_RDM), header, rdm.subarray(1), Buffer.from([checksum >> 8, checksum & 0xff])])
 }
 
-/** The parameter data of an ArtRdm ACK from `uid` answering a GET of `pid`, or null */
-function parseRdmGetResponse(msg: Buffer, uid: Buffer, pid: number): Buffer | null {
+/**
+ * The parameter data of an ArtRdm ACK from `uid` answering a GET of `pid`, `'nack'` if the fixture refused it, or
+ * null if the message is something else
+ */
+function parseRdmGetResponse(msg: Buffer, uid: Buffer, pid: number): Buffer | 'nack' | null {
 	if (msg.length < 24 + 23 || msg.readUInt16LE(8) !== OP_RDM) return null
 	const rdm = msg.subarray(24)
 	if (rdm[0] !== RDM_SUB_START_CODE || !rdm.subarray(8, 14).equals(uid)) return null
-	if (rdm[15] !== RDM_RESPONSE_ACK || rdm[19] !== RDM_GET_COMMAND_RESPONSE || rdm.readUInt16BE(20) !== pid) return null
+	if (rdm[19] !== RDM_GET_COMMAND_RESPONSE || rdm.readUInt16BE(20) !== pid) return null
+	if (rdm[15] === RDM_RESPONSE_NACK_REASON) return 'nack'
+	if (rdm[15] !== RDM_RESPONSE_ACK) return null
 	const length = rdm[22]
 	if (rdm.length < 23 + length) return null
 	return rdm.subarray(23, 23 + length)
 }
 
+/** RDM text fields are ASCII, up to 32 characters, and some fixtures pad them with NULs */
+function parseRdmText(data: Buffer): string | null {
+	const text = data.toString('latin1').replace(/\0.*$/s, '').trim()
+	return text === '' ? null : text
+}
+
+export interface RdmDeviceInfo {
+	dmxAddress: number
+	/** DEVICE_MODEL_DESCRIPTION, e.g. "LCX10-POE". Renaming the fixture doesn't change it, unlike the label */
+	model: string | null
+	/** DEVICE_LABEL: the name the user gave the fixture in its web interface */
+	label: string | null
+}
+
 /**
- * Read a fixture's DMX start address over RDM, tunnelled through Art-Net. The fixture only answers on
- * its own port-address, so that must come from its ArtPollReply. Resolves to null if it doesn't answer.
+ * Read a fixture's DMX start address, model and name over RDM, tunnelled through Art-Net. The fixture only answers
+ * on its own port-address, so that must come from its ArtPollReply. Pass the fixture's RDM UID when its poll reply
+ * gives one; otherwise it is asked for its device list first. Resolves to null if it doesn't report a start address.
  */
-export async function fetchRdmDmxAddress(
+export async function fetchRdmDeviceInfo(
 	ip: string,
 	portAddress: number,
+	knownUid: Buffer | null,
 	createSocket: () => DiscoverySocket,
 	timeoutMs: number,
-): Promise<number | null> {
+): Promise<RdmDeviceInfo | null> {
 	const socket = createSocket()
 	let resendTimer: NodeJS.Timeout | undefined
 	let timeoutTimer: NodeJS.Timeout | undefined
 	try {
-		return await new Promise<number | null>((resolve, reject) => {
-			let uid: Buffer | null = null
-			let request = buildTodRequest(portAddress)
+		return await new Promise<RdmDeviceInfo | null>((resolve, reject) => {
+			let uid = knownUid
+			let step = 0
+			const results: (Buffer | null)[] = []
+			const getRequest = (target: Buffer) => buildRdmGet(portAddress, target, step, PIDS[step])
+			let request = uid ? getRequest(uid) : buildTodRequest(portAddress)
 			const send = () => socket.send(request, ARTNET_PORT, ip, () => {})
+
+			const finish = () => {
+				const [dmxAddress, model, label] = results
+				if (!dmxAddress || dmxAddress.length < 2) return resolve(null)
+				resolve({
+					dmxAddress: dmxAddress.readUInt16BE(0),
+					model: model ? parseRdmText(model) : null,
+					label: label ? parseRdmText(label) : null,
+				})
+			}
 
 			socket.on('error', reject)
 			socket.on('message', (msg: Buffer, rinfo: { address: string }) => {
@@ -95,14 +135,20 @@ export async function fetchRdmDmxAddress(
 				if (!uid) {
 					uid = parseTodData(msg, portAddress)
 					if (!uid) return
-					request = buildRdmGet(portAddress, uid, 0, PID_DMX_START_ADDRESS)
+					request = getRequest(uid)
 					send()
 					return
 				}
-				const data = parseRdmGetResponse(msg, uid, PID_DMX_START_ADDRESS)
-				if (data && data.length >= 2) resolve(data.readUInt16BE(0))
+				const data = parseRdmGetResponse(msg, uid, PIDS[step])
+				if (data === null) return
+				results[step] = data === 'nack' ? null : data
+				if (step === 0 && data === 'nack') return finish()
+				step++
+				if (step === PIDS.length) return finish()
+				request = getRequest(uid)
+				send()
 			})
-			timeoutTimer = setTimeout(() => resolve(null), timeoutMs)
+			timeoutTimer = setTimeout(finish, timeoutMs)
 			socket.bind(0, undefined, () => {
 				send()
 				resendTimer = setInterval(send, RESEND_INTERVAL_MS)

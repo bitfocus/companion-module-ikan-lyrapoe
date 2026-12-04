@@ -4,13 +4,12 @@ import path from 'node:path'
 import { vi } from 'vitest'
 import {
 	DEFAULT_FIXTURE_STATE,
-	getFixtureProfile,
 	UNKNOWN_FIXTURE_PROFILE,
 	type DiscoveredFixture,
 	type DiscoveryOptions,
 	type DiscoverySocket,
 } from '../../api/index.js'
-import type { ManagedFixture } from '../../fixtureManager.js'
+import { identifyFixture, type ManagedFixture } from '../../fixtureManager.js'
 
 /** A fixture as recorded by scripts/capture-fixtures.mjs */
 export interface Capture {
@@ -22,6 +21,8 @@ export interface Capture {
 	rdm: {
 		todRequest: string
 		todData: string | null
+		/** Which port the fixture sent its ArtTodData to: the request's, or 6454, which the module doesn't listen on */
+		todDataSentTo: 'source-port' | 'artnet-port' | null
 		uids: string[]
 		gets: { uid: string; pid: string; param: string; request: string; response: string | null }[]
 	}
@@ -41,6 +42,15 @@ const load = (name: string): Capture => JSON.parse(readFileSync(path.join(DIR, `
 
 /** Newer "Ikan Lyra-PoE" firmware: answers RDM, web API behind a password */
 export const lcx5 = load('ikan-lyra-poe--lcx5-poe')
+/** The LCX5 after renaming it to "new name" in its web interface: only its RDM label changes */
+export const lcx5Renamed = load('ikan-lyra-poe--lcx5-poe-renamed')
+/**
+ * The LCX10 on Lyra-PoE 1.3 firmware: answers RDM but sends its device list to port 6454, web API without a
+ * password
+ */
+export const lcx10Lyra = load('ikan-lyra-poe--lcx10-poe-backlight')
+/** The same LCX10 after renaming it to "Key Left": both its Art-Net name and RDM label change */
+export const lcx10Renamed = load('ikan-lyra-poe--lcx10-poe-renamed')
 /** Older "Eth2DMX-512-B" firmware: no RDM, config over HTTP */
 export const lcx10 = load('eth2dmx-512-b--lcx10-poe-backlight')
 export const lbx8 = load('eth2dmx-512-b--backlight-1-lbx8')
@@ -114,7 +124,7 @@ export class FakeNetwork {
 		const portAddress = capture.artnet.decoded.portAddress
 		const addressed = ((msg[21] & 0x7f) << 8) | msg[op === 0x8000 ? 24 : 23]
 		if (addressed !== portAddress) return []
-		if (op === 0x8000 && capture.rdm.todData) {
+		if (op === 0x8000 && capture.rdm.todData && capture.rdm.todDataSentTo === 'source-port') {
 			return [{ from: capture.ip, reply: Buffer.from(capture.rdm.todData, 'hex') }]
 		}
 		if (op === 0x8300) {
@@ -175,11 +185,12 @@ export function fakeDiscoveryOptions(network: FakeNetwork): DiscoveryOptions {
 /** The fixture the module would manage for a discovered node */
 export function managedFixture(node: DiscoveredFixture): ManagedFixture {
 	if (!node.dmx) throw new Error(`${node.ip} has no DMX config`)
+	const { name, profile } = identifyFixture(node)
 	return {
 		id: node.mac.replace(/:/g, ''),
 		ip: node.ip,
-		name: node.longName,
-		profile: getFixtureProfile(node.longName) ?? UNKNOWN_FIXTURE_PROFILE,
+		name,
+		profile: profile ?? UNKNOWN_FIXTURE_PROFILE,
 		dmx: node.dmx,
 		protocol: node.dmx.protocol,
 		state: { ...DEFAULT_FIXTURE_STATE },

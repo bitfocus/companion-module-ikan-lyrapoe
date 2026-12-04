@@ -1,6 +1,6 @@
 /**
- * DMX channel maps per fixture model. Models are identified by the `longName` in the
- * ArtPollReply / `dev_name` from `/sys_cfg_load`.
+ * DMX channel maps per fixture model. Models are identified by the model the fixture reports over RDM, or failing
+ * that by the `longName` in the ArtPollReply / `dev_name` from `/sys_cfg_load`.
  */
 
 export type FixtureParameter = 'intensity' | 'cct' | 'greenMagenta' | 'hue' | 'saturation' | 'red' | 'green' | 'blue'
@@ -83,8 +83,8 @@ export const UNKNOWN_FIXTURE_PROFILE: FixtureProfile = colorProfile('Unknown', 2
 const PROFILES_BY_MODEL_LENGTH = [...FIXTURE_PROFILES].sort((a, b) => b.model.length - a.model.length)
 
 /**
- * Find the profile for a fixture from its device name. The name is user-editable in the fixture's web UI
- * and nothing else identifies the model, so a name that merely contains a model (e.g. "LCX10-POE Key") matches.
+ * Find the profile for a fixture from its RDM model or device name. The device name is user-editable in the
+ * fixture's web UI, so a name that merely contains a model (e.g. "LCX10-POE Key") matches.
  */
 export function getFixtureProfile(deviceName: string): FixtureProfile | null {
 	const name = deviceName.toUpperCase()

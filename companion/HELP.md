@@ -18,10 +18,11 @@ offline. One that comes back is found again by the next poll.
 
 ### Fixture Names
 
-The fixtures don't report their model, so it is taken from the **Device Name** set in each fixture's
-web interface. You can rename a fixture freely as long as the name still contains the model (e.g.
-`LCX10-POE Key`). If it doesn't, the fixture is still controllable but every control is offered
-(CCT, HSI and RGB), whether or not that fixture supports it.
+Each fixture is listed under the **Device Name** set in its web interface. Fixtures with Lyra-PoE
+firmware report their model over RDM, so they can be renamed freely. Older firmware doesn't report the model,
+so it is taken from the device name: rename such a fixture freely as long as the name still contains the model
+(e.g. `LCX10-POE Key`). If the model can't be told, the fixture is still controllable but every control is
+offered (CCT, HSI and RGB), whether or not that fixture supports it.
 
 ### Protocol
 

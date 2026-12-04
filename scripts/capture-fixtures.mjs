@@ -97,17 +97,25 @@ function decodeRdmResponse(msg) {
 	}
 }
 
+/**
+ * Sends from an ephemeral port, as the module does, and also listens on 6454: some firmware sends replies there
+ * rather than back to the requester. Listeners are told which port a reply arrived on.
+ */
 class Socket {
 	#socket = dgram.createSocket({ type: 'udp4', reuseAddr: true })
+	#artNetPortSocket = dgram.createSocket({ type: 'udp4', reuseAddr: true })
 	#listeners = new Set()
 
 	async open() {
 		await new Promise((resolve) => this.#socket.bind(0, resolve))
+		await new Promise((resolve) => this.#artNetPortSocket.bind(ARTNET_PORT, resolve))
 		this.#socket.setBroadcast(true)
-		this.#socket.on('message', (msg, rinfo) => {
+		const deliver = (viaArtNetPort) => (msg, rinfo) => {
 			if (!msg.subarray(0, 8).equals(ARTNET_ID)) return
-			for (const listener of this.#listeners) listener(msg, rinfo)
-		})
+			for (const listener of this.#listeners) listener(msg, rinfo, viaArtNetPort)
+		}
+		this.#socket.on('message', deliver(false))
+		this.#artNetPortSocket.on('message', deliver(true))
 	}
 
 	send(packet, address) {
@@ -117,9 +125,9 @@ class Socket {
 	/** Send `packet` (resending every 300ms) until `accept` returns a value or the timeout passes */
 	async request(packet, address, accept, timeoutMs = 1500) {
 		return new Promise((resolve) => {
-			const listener = (msg, rinfo) => {
+			const listener = (msg, rinfo, viaArtNetPort) => {
 				if (rinfo.address !== address) return
-				const result = accept(msg)
+				const result = accept(msg, viaArtNetPort)
 				if (result !== undefined) done(result)
 			}
 			const done = (result) => {
@@ -142,6 +150,7 @@ class Socket {
 
 	close() {
 		this.#socket.close()
+		this.#artNetPortSocket.close()
 	}
 }
 
@@ -178,8 +187,17 @@ async function pollNodes(socket) {
 
 async function captureRdm(socket, ip, portAddress) {
 	const request = todRequest(portAddress)
-	const tod = await socket.request(request, ip, (msg) => (msg.readUInt16LE(8) === OP.todData ? msg : undefined))
-	const result = { todRequest: hex(request), todData: tod ? hex(tod) : null, uids: [], gets: [] }
+	const reply = await socket.request(request, ip, (msg, viaArtNetPort) =>
+		msg.readUInt16LE(8) === OP.todData ? { msg, viaArtNetPort } : undefined,
+	)
+	const tod = reply?.msg
+	const result = {
+		todRequest: hex(request),
+		todData: tod ? hex(tod) : null,
+		todDataSentTo: reply ? (reply.viaArtNetPort ? 'artnet-port' : 'source-port') : null,
+		uids: [],
+		gets: [],
+	}
 	if (!tod) return result
 
 	const count = tod[27]

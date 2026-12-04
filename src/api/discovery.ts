@@ -3,7 +3,7 @@ import type { EventEmitter } from 'node:events'
 import os from 'node:os'
 import { ARTNET_ID, ARTNET_PORT } from './artnet.js'
 import { fetchFixtureDmxConfig, type FixtureDmxConfig } from './http.js'
-import { fetchRdmDmxAddress } from './rdm.js'
+import { fetchRdmDeviceInfo, type RdmDeviceInfo } from './rdm.js'
 import { SACN_DEFAULT_UNIVERSE } from './sacn.js'
 
 const OP_POLL = 0x2000
@@ -13,17 +13,24 @@ const LIMITED_BROADCAST = '255.255.255.255'
 interface ArtNetNode {
 	ip: string
 	mac: string
-	/** The fixture model, e.g. "LCX10-POE" */
+	/** The device name from the fixture's web interface, e.g. "LCX10-POE Backlight". Lyra-PoE 1.3 firmware sends
+	 * the name the user set here; earlier firmware keeps the model name */
 	longName: string
 	/** 15-bit Art-Net port-address of the fixture's output */
 	portAddress: number
 	/** GoodOutputA bit 0: the output is set to sACN rather than Art-Net */
 	sacnOutput: boolean
+	/** The fixture's RDM UID as hex, when its poll reply lists one */
+	rdmUid: string | null
 }
 
 export interface DiscoveredFixture extends ArtNetNode {
-	/** null when the fixture's web API could not be reached (e.g. password protected) */
+	/** null when neither RDM nor the fixture's web API (e.g. password protected) gave it */
 	dmx: FixtureDmxConfig | null
+	/** The model reported over RDM, e.g. "LCX10-POE"; null for firmware without RDM */
+	model: string | null
+	/** The name the user gave the fixture, reported over RDM; null for firmware without RDM */
+	label: string | null
 }
 
 /** Minimal socket surface needed for discovery */
@@ -142,7 +149,21 @@ function parseArtPollReply(msg: Buffer, fromIp: string): ArtNetNode | null {
 		// Net (7 bits) : Sub-Net (4) : SwOut of the first port (4)
 		portAddress: ((msg[18] & 0x7f) << 8) | ((msg[19] & 0x0f) << 4) | (msg[190] & 0x0f),
 		sacnOutput: (msg[182] & 0x01) !== 0,
+		rdmUid: parseDefaultResponderUid(msg),
 	}
+}
+
+/**
+ * The DefaultRespUID of an Art-Net 4 poll reply. Lyra-PoE 1.3 firmware sends its ArtTodData to port 6454 rather
+ * than back to the requester, so this is the only way to learn its UID without contending for that port. The
+ * field is only trusted when it carries the node's own ESTA manufacturer id: older Lyra-PoE firmware misplaces it.
+ */
+function parseDefaultResponderUid(msg: Buffer): string | null {
+	if (msg.length < 224) return null
+	const estaManufacturer = (msg[25] << 8) | msg[24]
+	const uid = msg.subarray(218, 224)
+	if (estaManufacturer === 0 || uid.readUInt16BE(0) !== estaManufacturer) return null
+	return uid.toString('hex')
 }
 
 async function bindSocket(socket: DiscoverySocket, address: string | undefined, timeoutMs: number): Promise<void> {
@@ -198,7 +219,6 @@ async function discoverArtNetNodes(options: DiscoveryOptions): Promise<ArtNetNod
 			return error
 		}
 		socket.on('error', (error: Error) => report(plan, `Poll socket on ${source} failed: ${error.message}`))
-		options.log('debug', `Polling ${plan.destinations.join(', ')} from ${source}`)
 		open.push({ socket, plan })
 		return null
 	}
@@ -229,33 +249,42 @@ async function discoverArtNetNodes(options: DiscoveryOptions): Promise<ArtNetNod
 }
 
 /**
- * Read a node's DMX config. Lyra-PoE firmware answers RDM but has moved its web API behind a password;
- * the older Eth2DMX firmware ignores RDM but serves its config over HTTP without one.
+ * Read a node's DMX config, model and name. Lyra-PoE firmware answers RDM; its web API is behind a password on
+ * firmware before 1.3. The older Eth2DMX firmware ignores RDM but serves its config over HTTP without one. The web
+ * API's config is preferred, as unlike RDM it includes the sACN universe.
  */
-async function fetchDmxConfig(node: ArtNetNode, options: DiscoveryOptions): Promise<FixtureDmxConfig | null> {
-	const dmxAddress = await fetchRdmDmxAddress(
-		node.ip,
-		node.portAddress,
-		options.createSocket,
-		options.rdmTimeoutMs,
-	).catch((e: unknown) => {
-		options.log('debug', `RDM lookup on ${node.ip} failed: ${e instanceof Error ? e.message : String(e)}`)
-		return null
-	})
-	if (dmxAddress !== null) {
-		return {
-			dmxAddress,
-			protocol: node.sacnOutput ? 'sacn' : 'artnet',
-			artnetUniverse: node.portAddress,
-			// Neither Art-Net nor RDM reports the sACN universe, so assume the factory default
-			sacnUniverse: SACN_DEFAULT_UNIVERSE,
-		}
-	}
-	return fetchFixtureDmxConfig(node.ip, options.httpTimeoutMs).catch(() => null)
+async function fetchFixtureDetails(
+	node: ArtNetNode,
+	options: DiscoveryOptions,
+): Promise<Pick<DiscoveredFixture, 'dmx' | 'model' | 'label'>> {
+	const [rdm, http] = await Promise.all([
+		fetchRdmDeviceInfo(
+			node.ip,
+			node.portAddress,
+			node.rdmUid === null ? null : Buffer.from(node.rdmUid, 'hex'),
+			options.createSocket,
+			options.rdmTimeoutMs,
+		).catch((e: unknown) => {
+			options.log('debug', `RDM lookup on ${node.ip} failed: ${e instanceof Error ? e.message : String(e)}`)
+			return null
+		}),
+		fetchFixtureDmxConfig(node.ip, options.httpTimeoutMs).catch(() => null),
+	])
+	return { dmx: http ?? (rdm && dmxConfigFromRdm(node, rdm)), model: rdm?.model ?? null, label: rdm?.label ?? null }
 }
 
-/** Discover nodes and enrich each with its DMX address/protocol, over RDM or the fixture's web API */
+function dmxConfigFromRdm(node: ArtNetNode, rdm: RdmDeviceInfo): FixtureDmxConfig {
+	return {
+		dmxAddress: rdm.dmxAddress,
+		protocol: node.sacnOutput ? 'sacn' : 'artnet',
+		artnetUniverse: node.portAddress,
+		// Neither Art-Net nor RDM reports the sACN universe, so assume the factory default
+		sacnUniverse: SACN_DEFAULT_UNIVERSE,
+	}
+}
+
+/** Discover nodes and enrich each with its DMX config, model and name, over RDM and the fixture's web API */
 export async function discoverFixtures(options: DiscoveryOptions): Promise<DiscoveredFixture[]> {
 	const nodes = await discoverArtNetNodes(options)
-	return Promise.all(nodes.map(async (node) => ({ ...node, dmx: await fetchDmxConfig(node, options) })))
+	return Promise.all(nodes.map(async (node) => ({ ...node, ...(await fetchFixtureDetails(node, options)) })))
 }
