@@ -3,6 +3,7 @@ import {
 	createTransport,
 	DEFAULT_FIXTURE_STATE,
 	discoverFixtures,
+	DMX_PROTOCOL_LABELS,
 	encodeFixtureState,
 	getFixtureProfile,
 	listNetworkAdapters,
@@ -131,7 +132,9 @@ export class FixtureManager {
 				continue
 			}
 			if (existing) {
-				const dmxChanged = JSON.stringify(existing.dmx) !== JSON.stringify(node.dmx)
+				// A poll whose web request failed only has the default sACN universe, so keep the one read before
+				const dmx = node.sacnUniverseAssumed ? { ...node.dmx, sacnUniverse: existing.dmx.sacnUniverse } : node.dmx
+				const dmxChanged = JSON.stringify(existing.dmx) !== JSON.stringify(dmx)
 				// A label missing because RDM timed out says nothing about the name, so keep the one shown
 				const currentName = node.label === null && node.rdmTimedOut ? existing.name : name
 				if (existing.name !== currentName) {
@@ -143,8 +146,8 @@ export class FixtureManager {
 				if (profileChanged) existing.profile = profile
 				if (profileChanged || dmxChanged || existing.ip !== node.ip || !existing.online) {
 					existing.ip = node.ip
-					existing.dmx = node.dmx
-					existing.protocol = this.#resolveProtocol(node.dmx)
+					existing.dmx = dmx
+					existing.protocol = this.#resolveProtocol(dmx)
 					existing.online = true
 					this.#applyState(existing)
 					changed = true
@@ -153,7 +156,7 @@ export class FixtureManager {
 				if (!profile) {
 					this.#options.log(
 						'info',
-						`Could not tell the model of "${name}" at ${node.ip} from its name; showing all controls`,
+						`Unable to determine model of "${name}" at ${node.ip} from its name; showing all controls`,
 					)
 				}
 				const fixture: ManagedFixture = {
@@ -169,7 +172,7 @@ export class FixtureManager {
 				this.#fixtures.set(id, fixture)
 				this.#options.log(
 					'info',
-					`Found ${fixture.name} at ${fixture.ip} (${fixture.protocol}, DMX ${fixture.dmx.dmxAddress})`,
+					`Found "${fixture.name}" at ${fixture.ip} (${DMX_PROTOCOL_LABELS[fixture.protocol]}, DMX ${fixture.dmx.dmxAddress})`,
 				)
 				changed = true
 			}

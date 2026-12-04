@@ -1,5 +1,7 @@
 export type DmxProtocol = 'artnet' | 'sacn'
 
+export const DMX_PROTOCOL_LABELS: Record<DmxProtocol, string> = { artnet: 'Art-Net', sacn: 'sACN' }
+
 export const DMX_SLOTS = 512
 
 /** A 512-slot DMX universe buffer (index 0 = slot 1) */
