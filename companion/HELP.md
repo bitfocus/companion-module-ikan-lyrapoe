@@ -1,102 +1,66 @@
-## Ikan Lyra POE Lights
+## Ikan Lyra PoE Lights
 
-Controls Ikan Lyra PoE fixtures over Art-Net or sACN.
+Control Ikan Lyra PoE fixtures over Art-Net or sACN. One connection handles every fixture on the network.
 
-### Discovery
+### Setup
 
-A single connection manages every fixture on the network. Fixtures are found with an Art-Net poll
-(they answer even when set to sACN). Set **Poll addresses** to your subnet's broadcast address (or `255.255.255.255`),
-and add individual fixture IPs if they are on a different subnet. Separate several addresses with commas.
+| Setting                          | What it does                                                                                                                                                     |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Poll Addresses**               | Where to look for fixtures. Use your subnet's broadcast address (default `255.255.255.255`), plus the IP of any fixture on another subnet. Separate with commas. |
+| **Search For Fixtures Interval** | How often (in seconds) to look for fixtures again.                                                                                                               |
+| **Protocol**                     | **Auto** uses whatever each fixture is set to in its web interface. **Art-Net** or **sACN** forces that protocol for all fixtures, so set the fixtures to match. |
+| **Value Scale**                  | Show intensity, saturation, RGB and green/magenta as **Percentage** or **DMX (0-255)**.                                                                          |
 
-The connection checks the network for fixtures again every based on the value set in the **Search For Fixtures Interval**. The **Search for Fixtures** action polls on demand.
+### Finding fixtures
 
-A fixture that stops answering stays in the list as offline (its **Fixture Online** feedback goes false
-and its preset buttons are dimmed). The connection stays OK while any fixture answers, and shows how many are offline.
+Fixtures are found automatically (they answer an Art-Net poll even when set to sACN). Use **Search for Fixtures** to re-scan if needed.
 
-If a light has been removed for good, run **Forget Offline Fixtures** to remove every fixture that is currently
-offline. One that comes back is found again by the next poll.
+- A fixture that stops answering is shown as **offline**: its buttons dim and **Fixture Online** turns false. The connection stays OK as long as at least one fixture answers.
+- **Forget Offline Fixtures** removes everything currently offline. A fixture that comes back is found again on the next search.
 
-### Fixture Names
+### Fixture names
 
-Each fixture is listed under the **Device Name** set in its web interface. Fixtures with Lyra-PoE
-firmware report their model over RDM, so they can be renamed freely. Older firmware doesn't report the model,
-so it is taken from the device name: rename such a fixture freely as long as the name still contains the model
-(e.g. `LCX10-POE Key`). If the model can't be told, the fixture is still controllable but every control is
-offered (CCT, HSI and RGB), whether or not that fixture supports it.
+Fixtures appear under the **Device Name** set in their web interface.
 
-### Protocol
-
-With **Auto** each fixture is driven over whichever protocol it is configured for in its web
-interface. Choosing **Art-Net** or **sACN** sends every fixture that protocol instead, so make sure
-the fixtures are set to match.
-
-### Value Scale
-
-Intensity, saturation, RGB and green/magenta can be entered and shown either as **Percentage**
-(green/magenta as -100…+100) or as raw **DMX (0-255)** values. This applies to action options, the
-intensity feedback threshold, variables and presets. Changing it does not convert values in actions
-you have already set up, so re-check those after switching.
-
-### Choosing Fixtures
-
-Most actions and feedbacks apply to **All Fixtures**, or to **Select Fixtures** and then any number
-of fixtures from the list. With several fixtures selected, a feedback is only true when it is true
-for all of them. **Set Color Mode** and the **Color Mode** feedback only list fixtures that can
-switch modes, since fixtures differ in what they support.
+- **Lyra-PoE firmware:** the model is read from the fixture, so name it anything.
+- **Older firmware:** the model is read from the name, so keep it in there (e.g. `LCX10-POE Key`). If the model can't be found, the fixture still works but shows every control (CCT, HSI and RGB), even ones it doesn't support.
 
 ### Actions
 
-- **Set Intensity** / **Adjust Intensity**
-- **Set Color Temperature** / **Adjust Color Temperature** (limited to each fixture's Kelvin range)
-- **Set Green/Magenta**
-- **Set Hue / Saturation**
-- **Set Red / Green / Blue**
-- **Set Color Mode** (CCT, HSI or RGB)
-- **Save Light Preset** / **Recall Light Preset** / **Clear Light Preset**
-- **Search for Fixtures** / **Forget Offline Fixtures**
+Most actions and feedbacks target **All Fixtures** or **Select Fixtures**. With several selected, a feedback is only true when it's true for all of them.
 
-Setting a color temperature, green/magenta, hue/saturation or RGB value also switches the fixture
-into the matching color mode.
+- **Set / Adjust Intensity**
+- **Set / Adjust Color Temperature** (limited to each fixture's range)
+- **Set Green/Magenta**, **Set Hue / Saturation**, **Set Red / Green / Blue** (each also switches the fixture to the matching color mode)
+- **Set Color Mode** (CCT, HSI or RGB; only fixtures that support switching are listed)
+- **Save / Recall / Clear Light Preset**
+- **Search for Fixtures** / **Forget Offline Fixtures**
 
 ### Feedbacks
 
-- **Fixture Online** — the fixture answered the most recent poll
-- **Color Mode** — the fixture is in the chosen mode
-- **Intensity** — the intensity is above a threshold
-- **Light Preset Active** — every fixture in the preset still holds the saved values
-- **Light Preset Saved** — the slot holds a saved preset
+- **Fixture Online**: the fixture answered the last search
+- **Color Mode**: the fixture is in the chosen mode
+- **Intensity**: intensity is above a threshold
+- **Light Preset Active**: every fixture in the preset still has the saved values
+- **Light Preset Saved**: the slot holds a preset
 
-### Light Presets
+### Light presets
 
-Presets can be stored with the connection's configuration, so they survive restarts and are included
-when you export your setup. There are 100 available preset slots.
+There are 100 slots, saved with the connection (they survive restarts and are included in exports).
 
-**Save Light Preset** stores the current mode,
-intensity, color temperature, green/magenta, hue/saturation and RGB values of the chosen fixtures
-in a slot, replacing what it held.
-**Recall Light Preset** sends those values back to every fixture in the preset and leaves other
-fixtures alone. Fixtures are remembered by MAC address, so a preset still recalls
-after a fixture changes IP or DMX address. Fixtures that are offline or no longer found are skipped. A
-preset only shows as active while all of its fixtures are online, leaving out any that have been forgotten.
+- **Save** stores the mode, intensity, color temperature, green/magenta, hue/saturation and RGB of the chosen fixtures, replacing the slot's contents.
+- **Recall** sends those values back to the fixtures in the preset only. Fixtures are matched by MAC address, so changing a fixture's IP or DMX address doesn't break a preset. Offline or forgotten fixtures are skipped.
 
-### Presets
+### Button presets
 
-There is a section for **All Fixtures**, then **Presets**, then one per fixture, ordered by DMX address.
-All Fixtures and each fixture have intensity buttons (full, off, ±, and a rotary encoder); All Fixtures
-adds 3200K and 5600K, and **Search** and **Forget Offline** buttons. Each fixture also gets color temperature buttons and a rotary encoder, plus color
-mode, HSI and RGB buttons where the fixture supports them, and status buttons showing the current values.
-
-The **Presets** section has a recall and a save button for light preset slots 1-10. You can change the
-slot in the action to use the others. Recall buttons are lit while every fixture in the preset still
-matches it, and save buttons are lit and show RESAVE when the slot already holds a preset.
+- **All Fixtures:** intensity (full, off, +/-, rotary), 3200K and 5600K, **Search** and **Forget Offline**.
+- **Presets:** recall and save buttons for slots 1-10 (change the slot in the action to use others). Recall lights up while the preset matches; save lights up and shows RESAVE when the slot is used.
+- **One section per fixture** (by DMX address): intensity and color temperature buttons and rotaries, plus color mode, HSI and RGB buttons where supported, and status buttons.
 
 ### Variables
 
-Per fixture: model/name, IP address, DMX address, universe, protocol, online, color mode,
-intensity, color temperature, green/magenta, hue, saturation and red/green/blue. There are also
-counts of the fixtures found and of those offline.
+Per fixture: model/name, IP, DMX address, universe, protocol, online, color mode, intensity, color temperature, green/magenta, hue, saturation and RGB. Plus counts of fixtures found and offline.
 
-### State
+### Status Updates
 
-These fixtures cannot report their levels back. The variables and feedbacks reflect the last values
-this connection sent; if another Art-Net/sACN source drives the same addresses they will drift.
+The fixtures can't report their levels back, so variables and feedbacks show the last values **this connection** sent. If another Art-Net/sACN source controls the same fixtures, they'll be out of date.
