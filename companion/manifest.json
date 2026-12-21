@@ -3,8 +3,8 @@
 	"type": "connection",
 	"id": "ikan-lyrapoe",
 	"name": "ikan-lyrapoe",
-	"shortname": "Lyra POE",
-	"description": "Ikan Lyra POE Lighting",
+	"shortname": "Lyra PoE",
+	"description": "Control Ikan Lyra PoE Lighting.",
 	"version": "0.0.0",
 	"license": "MIT",
 	"repository": "git+https://github.com/bitfocus/companion-module-ikan-lyrapoe.git",
@@ -23,6 +23,6 @@
 	},
 	"legacyIds": [],
 	"manufacturer": "Ikan",
-	"products": ["Lyra POE Lights"],
-	"keywords": ["lighting", "POE", "artnet", "sacn", "dmx"]
+	"products": ["Lyra PoE Lights"],
+	"keywords": ["lighting", "POE", "ethernet", "artnet", "sacn", "dmx"]
 }
