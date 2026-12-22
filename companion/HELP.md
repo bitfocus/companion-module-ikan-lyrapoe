@@ -1,6 +1,6 @@
 ## Ikan Lyra PoE Lights
 
-Control Ikan Lyra PoE fixtures over Art-Net or sACN. One connection handles every fixture on the network.
+Control Ikan Lyra PoE fixtures over Art-Net or sACN. One connection handles every fixture on the network. Learn more about Lyra PoE Lighting [here](https://ikancorp.com/product-category/poe-lighting/).
 
 ### Setup
 
@@ -22,8 +22,8 @@ Fixtures are found automatically (they answer an Art-Net poll even when set to s
 
 Fixtures appear under the **Device Name** set in their web interface.
 
-- **Lyra-PoE firmware:** the model is read from the fixture, so name it anything.
-- **Older firmware:** the model is read from the name, so keep it in there (e.g. `LCX10-POE Key`). If the model can't be found, the fixture still works but shows every control (CCT, HSI and RGB), even ones it doesn't support.
+- **Fully updated fixtures** (light firmware Ver2.10+ and network module firmware 1.3.3+ (HW Rev A) or 1.0.0.8+ (HW Rev B)): the model is read from the fixture, so name it anything.
+- **Older firmware:** the model is read from the name, so keep it in there (e.g. `LCX10-POE Key`). If the model can't be found, the fixture still works but shows every control (CCT, HSI and RGB).
 
 ### Actions
 
